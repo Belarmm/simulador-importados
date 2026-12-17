@@ -107,6 +107,7 @@ details.card .body{margin-top:14px}
   <h2><span class="n">2</span>Preço e custo</h2>
   <label class="fld"><span>Preço de venda</span><div class="in"><i>R$</i><input id="pv" inputmode="decimal" class="r" placeholder="0,00"><b>/m²</b></div><small>Com o frete embutido.</small></label>
   <label class="fld"><span>Custo nacionalizado</span><div class="in"><i>R$</i><input id="cu" inputmode="decimal" class="r" placeholder="0,00"><b>/m²</b></div><small>Sem IPI, posto no porto.</small></label>
+  <label class="fld"><span>IPI pago na importação <span style="font-weight:500">(opcional)</span></span><div class="in"><i>R$</i><input id="ipe" inputmode="decimal" class="r" placeholder="0,00"><b>/m²</b></div><small>Valor de IPI da DI dividido pelos m². Vira crédito para abater o IPI da venda.</small></label>
   <div class="calc"><span>Diferença por m²</span><b class="num" id="sprm2"></b></div>
   <div class="calc"><span>Venda total (sem IPI)</span><b class="num" id="vtot"></b></div>
  </div>
@@ -202,6 +203,10 @@ tr:last-child td{border-bottom:0}
    <div class="lst" id="nf"></div>
   </div>
   <div class="card">
+   <h2>IPI: crédito na compra × débito na venda</h2>
+   <div class="lst" id="ipiBox"></div>
+  </div>
+  <div class="card">
    <h2>Demonstrativo</h2>
    <table><thead><tr><th>Linha</th><th>R$</th><th>R$/m²</th><th>%</th></tr></thead><tbody id="res"></tbody></table>
   </div>
@@ -278,9 +283,9 @@ tr:last-child td{border-bottom:0}
 
 <script>
 {
-const D={nome:'',qtd:0,larg:0,alt:0,pv:0,cu:0,ipi:6.5,icc:20.5,icv:20.5,pis:9.25,pro:0,ir:34,fr:0,frc:'1',sl:''};
-const F=['nome','qtd','larg','alt','pv','cu','ipi','icc','icv','pis','pro','ir','fr'];
-const DEC={qtd:[0,0],larg:[2,3],alt:[2,3],pv:[2,6],cu:[2,6],fr:[2,2],ipi:[0,2],icc:[0,2],icv:[0,2],pis:[0,2],pro:[0,2],ir:[0,2]};
+const D={nome:'',qtd:0,larg:0,alt:0,pv:0,cu:0,ipi:6.5,icc:20.5,icv:20.5,pis:9.25,pro:0,ir:34,fr:0,frc:'1',sl:'',ipe:0};
+const F=['nome','qtd','larg','alt','pv','cu','ipi','icc','icv','pis','pro','ir','fr','ipe'];
+const DEC={qtd:[0,0],larg:[2,3],alt:[2,3],pv:[2,6],cu:[2,6],fr:[2,2],ipi:[0,2],icc:[0,2],icv:[0,2],pis:[0,2],pro:[0,2],ir:[0,2],ipe:[2,4]};
 const PRESETS=[[1.9,2.2],[2.14,3.3],[1.9,2.44]];
 const $=i=>document.getElementById(i);
 const K='simImportados.v1';
@@ -299,7 +304,7 @@ function fill(o){o={...D,...o};for(const k of F)$(k).value=k==='nome'?o.nome:fmt
 function calc(o,custo){
  const c=custo??o.cu,a={};
  a.m2ch=o.larg*o.alt; a.m2=o.qtd*a.m2ch;
- a.venda=a.m2*o.pv; a.ipiV=a.venda*o.ipi/100; a.nota=a.venda+a.ipiV;
+ a.venda=a.m2*o.pv; a.ipiV=a.venda*o.ipi/100; a.nota=a.venda+a.ipiV; a.ipiE=(o.ipe||0)*a.m2; a.ipiSaldo=a.ipiV-a.ipiE;
  const icc=o.icc/100,icv=o.icv/100,pis=o.pis/100;
  a.eProd=c*a.m2; a.sProd=a.venda;
  a.eIcms=a.eProd*icc; a.sIcms=a.sProd*icv;
@@ -350,9 +355,10 @@ function render(){
   wf.push(['IRPJ/CSLL (estimativa)',a.irv],['Resultado líquido',a.liq,2]);
   $('wf').innerHTML=wf.map(([n,v,t])=>`<div class="wr${t===1?' pos':''}${t===2?' tot':''}"><span>${n}</span><b class="num${v<0?' neg':''}">${t===2?R(v):(v<0?'− ':'+ ')+R(Math.abs(v))}<span class="p">${P(Math.abs(pv(v)))}</span></b><div class="bar"><i style="width:${Math.min(100,Math.abs(pv(v))*100)}%"></i></div></div>`).join('');
   $('nf').innerHTML=[['Produtos',a.venda],['IPI ('+brl(o.ipi,0,2)+'%)',a.ipiV],['Total da nota',a.nota]].map(([n,v],i)=>`<div class="li"${i===2?' style="font-weight:800"':''}><span>${n}</span><b class="num">${R(v)}</b></div>`).join('');
+  $('ipiBox').innerHTML=[['Débito na venda (cobrado do cliente)',R(a.ipiV)],['(−) Crédito da importação',o.ipe?R(a.ipiE):'não informado'],[o.ipe?(a.ipiSaldo>=0?'IPI a recolher':'Saldo credor de IPI'):'IPI a recolher',o.ipe?R(Math.abs(a.ipiSaldo)):'—']].map(([n,v],i)=>`<div class="li"${i===2?' style="font-weight:800"':''}><span>${n}</span><b class="num">${v}</b></div>`).join('')+`<p class="hint" style="margin:10px 0 0">${o.ipe?'':'Informe o IPI pago na importação (aba Simular) para ver o saldo. '}O IPI não altera o resultado: o da venda é cobrado do cliente e o da importação é recuperado como crédito${o.ipe&&a.ipiSaldo<0?'. Atenção: saldo credor só vira dinheiro se for usado em outras saídas':''}.</p>`;
   const rows=[['Spread bruto',a.spread],['(−) ICMS líquido',a.icmsL],['(−) PIS/COFINS líq.',a.pisL],['(−) Frete líquido',a.frete],['(+) Proind',a.proind],['Antes do IR',a.air,1],['(−) IRPJ/CSLL',a.irv],['Líquido',a.liq,1]];
   $('res').innerHTML=rows.map(([n,v,t])=>`<tr${t?' style="font-weight:800"':''}><td>${n}</td><td class="num${v<0?' neg':''}">${brl(v)}</td><td class="num${v<0?' neg':''}">${brl(pm(v))}</td><td class="num${v<0?' neg':''}">${P(pv(v))}</td></tr>`).join('');
-  const es=[['Preço/m²',o.cu,o.pv],['Produtos',a.eProd,a.sProd],['ICMS',a.eIcms,a.sIcms],['PIS/COFINS',a.ePis,a.sPis]];
+  const es=[['Preço/m²',o.cu,o.pv],['Produtos',a.eProd,a.sProd],['ICMS',a.eIcms,a.sIcms],['PIS/COFINS',a.ePis,a.sPis],['IPI',a.ipiE,a.ipiV]];
   $('es').innerHTML=es.map(([n,e,s])=>`<tr><td>${n}</td><td class="num">${brl(e)}</td><td class="num">${brl(s)}</td><td class="num${s-e<0?' neg':''}">${brl(s-e)}</td></tr>`).join('');
   const c10=custoPara(o,0.1*a.venda);
   $('ref').innerHTML=[['Custo/m² que zera o resultado',be==null?'—':R(be)],['Custo/m² para 10% de margem antes do IR',c10==null?'—':R(c10)],['Cada R$ 1,00/m² a mais no custo tira',R(a.k)],['Frete embutido no preço',R(a.m2?o.fr/a.m2:0)+'/m²']].map(([n,v])=>`<div class="li"><span>${n}</span><b class="num">${v}</b></div>`).join('');
@@ -397,7 +403,7 @@ $('bSave').addEventListener('click',()=>{
 $('bNew').addEventListener('click',()=>{fill(D);render();go('v-sim');$('nome').focus();toast('Nova simulação')});
 
 const resumo=()=>{const o=read(),a=calc(o),be=custoPara(o,0),pv=v=>P(a.venda?v/a.venda:0);
- return[`*${o.nome||'Simulação'}*`,`${brl(o.qtd,0)} chapas ${brl(o.larg)} × ${brl(o.alt)} m = ${brl(a.m2)} m²`,`Venda ${R(o.pv)}/m² · custo ${R(o.cu)}/m²`,`Nota: ${R(a.nota)} (produtos ${R(a.venda)} + IPI ${R(a.ipiV)})`,``,`Spread bruto: ${R(a.spread)}`,`ICMS líquido: ${R(a.icmsL)}`,`PIS/COFINS líquido: ${R(a.pisL)}`,`Frete líquido: ${R(a.frete)}`+(a.proind?` · Proind: ${R(a.proind)}`:''),`*Antes do IR: ${R(a.air)} (${pv(a.air)})*`,`*Líquido: ${R(a.liq)} (${pv(a.liq)})* — IR estimado`,`Custo/m² que zera: ${be==null?'—':R(be)}`].join('\n')};
+ return[`*${o.nome||'Simulação'}*`,`${brl(o.qtd,0)} chapas ${brl(o.larg)} × ${brl(o.alt)} m = ${brl(a.m2)} m²`,`Venda ${R(o.pv)}/m² · custo ${R(o.cu)}/m²`,`Nota: ${R(a.nota)} (produtos ${R(a.venda)} + IPI ${R(a.ipiV)})`,`IPI: débito ${R(a.ipiV)} − crédito ${o.ipe?R(a.ipiE):'não informado'}`+(o.ipe?` = ${a.ipiSaldo>=0?'a recolher':'saldo credor'} ${R(Math.abs(a.ipiSaldo))}`:''),``,`Spread bruto: ${R(a.spread)}`,`ICMS líquido: ${R(a.icmsL)}`,`PIS/COFINS líquido: ${R(a.pisL)}`,`Frete líquido: ${R(a.frete)}`+(a.proind?` · Proind: ${R(a.proind)}`:''),`*Antes do IR: ${R(a.air)} (${pv(a.air)})*`,`*Líquido: ${R(a.liq)} (${pv(a.liq)})* — IR estimado`,`Custo/m² que zera: ${be==null?'—':R(be)}`].join('\n')};
 $('bCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(resumo());toast('Resumo copiado — cole no WhatsApp')}catch(e){toast('Não consegui copiar')}});
 const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const dec=t=>JSON.parse(decodeURIComponent(escape(atob(t.replace(/-/g,'+').replace(/_/g,'/')))));
@@ -446,19 +452,19 @@ function pdf(){
   d.setFont('Roboto','normal');d.setFontSize(7.5);d.setTextColor(...MUT);d.text(t(s2),x+4,y+17.2)});
  y+=29;
  const H=(txt,x,yy)=>{d.setFont('Roboto','bold');d.setFontSize(10.5);d.setTextColor(...DEEP);d.text(txt,x,yy);d.setDrawColor(...EM);d.setLineWidth(.6);d.line(x,yy+1.8,x+12,yy+1.8)};
- const base={theme:'plain',margin:{left:M,right:M},styles:{font:'Roboto',fontSize:8.6,cellPadding:{top:1.15,bottom:1.15,left:2,right:2},textColor:INK,lineColor:LN,lineWidth:{bottom:.2}},headStyles:{textColor:MUT,fontStyle:'bold',fontSize:7.8,lineWidth:{bottom:.4},lineColor:[180,190,185]}};
+ const base={theme:'plain',margin:{left:M,right:M},styles:{font:'Roboto',fontSize:8.6,cellPadding:{top:.95,bottom:.95,left:2,right:2},textColor:INK,lineColor:LN,lineWidth:{bottom:.2}},headStyles:{textColor:MUT,fontStyle:'bold',fontSize:7.8,lineWidth:{bottom:.4},lineColor:[180,190,185]}};
  // premissas
  H('Premissas',M,y);
- const pr=[['Quantidade',brl(o.qtd,0)+' chapas','Preço de venda',R(o.pv)+'/m²'],['Medida da chapa',brl(o.larg)+' × '+brl(o.alt)+' m','Custo nacionalizado (s/ IPI)',R(o.cu)+'/m²'],['Área total',brl(a.m2)+' m²','Frete até o cliente',R(o.fr)+(o.fr?(o.frc==='1'?' (gera crédito)':' (sem crédito)'):'')],['ICMS crédito / venda',brl(o.icc,0,2)+'% / '+brl(o.icv,0,2)+'%','PIS + COFINS (não cumul.)',brl(o.pis,0,2)+'%'],['IPI na venda',brl(o.ipi,0,2)+'%','IRPJ + CSLL (estimativa)',brl(o.ir,0,2)+'%'+(o.pro?' · Proind '+brl(o.pro,0,2)+'%':'')]];
+ const pr=[['Quantidade',brl(o.qtd,0)+' chapas','Preço de venda',R(o.pv)+'/m²'],['Medida da chapa',brl(o.larg)+' × '+brl(o.alt)+' m','Custo nacionalizado (s/ IPI)',R(o.cu)+'/m²'],['Área total',brl(a.m2)+' m²','Frete até o cliente',R(o.fr)+(o.fr?(o.frc==='1'?' (gera crédito)':' (sem crédito)'):'')],['ICMS crédito / venda',brl(o.icc,0,2)+'% / '+brl(o.icv,0,2)+'%','PIS + COFINS (não cumul.)',brl(o.pis,0,2)+'%'],['IPI na venda',brl(o.ipi,0,2)+'%','IRPJ + CSLL (estimativa)',brl(o.ir,0,2)+'%'+(o.pro?' · Proind '+brl(o.pro,0,2)+'%':'')],['IPI na importação',o.ipe?R(o.ipe)+'/m²':'não informado',o.ipe?(a.ipiSaldo>=0?'IPI a recolher (líquido)':'Saldo credor de IPI'):'IPI débito (sem crédito inf.)',o.ipe?R(Math.abs(a.ipiSaldo)):R(a.ipiV)]];
  d.autoTable({...base,startY:y+4,body:pr,columnStyles:{0:{textColor:MUT,cellWidth:34},1:{fontStyle:'bold',cellWidth:57},2:{textColor:MUT,cellWidth:45},3:{fontStyle:'bold',halign:'right'}}});
- y=d.lastAutoTable.finalY+7;
+ y=d.lastAutoTable.finalY+6.5;
  // demonstrativo
  H('Demonstrativo do resultado',M,y);
  const rows=[['Venda de produtos (sem IPI)',a.venda],['(-) Custo nacionalizado',-a.eProd],['= Spread bruto',a.spread,1],['(-) ICMS líquido',a.icmsL],['(-) PIS/COFINS líquido',a.pisL],['(-) Frete líquido de crédito',a.frete],['(+) Proind',a.proind],['= Resultado antes de IRPJ/CSLL',a.air,1],['(-) IRPJ/CSLL (estimativa)',a.irv],['= Resultado líquido',a.liq,2]];
  d.autoTable({...base,startY:y+4,head:[['Linha','R$','R$/m²','% da venda']],body:rows.map(([n,v])=>[n,brl(v),brl(pm(v)),P(pv(v))]),
   columnStyles:{1:{halign:'right'},2:{halign:'right'},3:{halign:'right'}},
   didParseCell:c=>{if(c.column.index>0)c.cell.styles.halign='right';if(c.section!=='body')return;const r=rows[c.row.index];if(c.column.index>0&&r[1]<0)c.cell.styles.textColor=RED;if(r[2])c.cell.styles.fontStyle='bold';if(r[2]===2)c.cell.styles.fillColor=SOFT}});
- y=d.lastAutoTable.finalY+7;
+ y=d.lastAutoTable.finalY+6.5;
  // sensibilidade + referências lado a lado
  H('Sensibilidade do custo',M,y);H('Referências',W/2+3,y);
  const sp=custos(o).map(c=>{const r=calc(o,c).air;return[(Math.abs(c-o.cu)<.005?'» ':'')+R(c),brl(r),P(pv(r)),r]});
