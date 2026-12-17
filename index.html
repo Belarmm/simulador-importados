@@ -94,9 +94,10 @@ details.card .body{margin-top:14px}
   <label class="fld"><span>Quantidade de chapas</span><div class="in"><input id="qtd" inputmode="decimal" class="r" placeholder="0"><b>chapas</b></div></label>
   <div class="fld"><span>Medida da chapa</span>
    <div class="chips" id="presets"></div>
+   <small style="display:block;font-size:12.5px;color:var(--mut);margin:-4px 0 6px">Toque numa medida padrão ou digite largura e altura abaixo.</small>
    <div class="row">
-    <label><div class="in"><input id="larg" inputmode="decimal" class="r" placeholder="0" aria-label="Largura em metros"><b>m</b></div><small>largura</small></label>
-    <label><div class="in"><input id="alt" inputmode="decimal" class="r" placeholder="0" aria-label="Altura em metros"><b>m</b></div><small>altura</small></label>
+    <label><div class="in"><input id="larg" inputmode="decimal" class="r" placeholder="0" aria-label="Largura em metros"><b>m</b></div><small>largura (m)</small></label>
+    <label><div class="in"><input id="alt" inputmode="decimal" class="r" placeholder="0" aria-label="Altura em metros"><b>m</b></div><small>altura (m)</small></label>
    </div>
   </div>
   <div class="calc"><span>Área total vendida</span><b class="num" id="m2"></b></div>
@@ -359,12 +360,12 @@ function render(){
   const pts=cs.map(c=>({c,r:calc(o,c).air})),mx=Math.max(1,...pts.map(p=>Math.abs(p.r)));
   $('sens').innerHTML=pts.map(p=>`<div class="sr${p.r<0?' n':''}${Math.abs(p.c-o.cu)<0.005?' cur':''}"><span class="num">${R(p.c).replace('R$ ','')}${Math.abs(p.c-o.cu)<0.005?' ◂':''}</span><div class="bar"><i style="width:${Math.max(2,Math.abs(p.r)/mx*100)}%"></i></div><span class="num${p.r<0?' neg':''}">${brl(p.r,0)} · ${P(pv(p.r))}</span></div>`).join('');
  }
- document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',+c.dataset.l===o.larg&&+c.dataset.a===o.alt));
+ let hit=false;document.querySelectorAll('.chip[data-l]').forEach(c=>{const on=+c.dataset.l===o.larg&&+c.dataset.a===o.alt;hit=hit||on;c.classList.toggle('on',on)});$('chOutra').classList.toggle('on',!hit&&(o.larg>0||o.alt>0));
  try{localStorage.setItem(K+'.atual.app',JSON.stringify(o))}catch(e){}
 }
 
-$('presets').innerHTML=PRESETS.map(([l,a])=>`<button type="button" class="chip num" data-l="${l}" data-a="${a}">${brl(l,2)} × ${brl(a,2)}</button>`).join('');
-$('presets').addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c)return;$('larg').value=fmt('larg',+c.dataset.l);$('alt').value=fmt('alt',+c.dataset.a);render()});
+$('presets').innerHTML=PRESETS.map(([l,a])=>`<button type="button" class="chip num" data-l="${l}" data-a="${a}">${brl(l,2)} × ${brl(a,2)}</button>`).join('')+'<button type="button" class="chip" id="chOutra">Outra medida</button>';
+$('presets').addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c)return;if(c.id==='chOutra'){$('larg').value='';$('alt').value='';render();$('larg').focus();return}$('larg').value=fmt('larg',+c.dataset.l);$('alt').value=fmt('alt',+c.dataset.a);render()});
 
 const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2600)};
 function go(v){document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id===v));document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.v===v));$('dock').classList.toggle('hide',v!=='v-sim');scrollTo({top:0})}
