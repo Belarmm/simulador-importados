@@ -2,189 +2,297 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Simulador de importados</title>
-<meta name="claude:search" content="Simulador de venda de chapas de vidro importadas, feito para o celular. Você informa quantidade, medidas, preço de venda, custo nacionalizado, alíquotas e frete, e vê na hora o spread, os tributos líquidos e o resultado antes e depois do IR, por operação, por m² e em % da venda. Inclui ponto de equilíbrio, tabela de sensibilidade do custo e cenários salvos. Visual de rótulo em blocos verde e rosa.">
+<meta name="description" content="Simule a venda de chapas importadas: spread, tributos líquidos, resultado antes e depois do IR, ponto de equilíbrio e sensibilidade do custo.">
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#00a86b">
+<meta name="theme-color" content="#0f3d2e">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#04140d);--ink:light-dark(#0b0b0b,#eef6f1);--mut:light-dark(#555,#9fb8ab);--em:#00a86b;--pk:light-dark(#ffd6e0,#3a1e27);--ln:light-dark(#e3e3e3,#1c3a2c);--card:light-dark(#f6f6f4,#0a2218);--bad:light-dark(#c1121f,#ff6b74)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
-h1,h2{font-weight:800;line-height:1.05;margin:0}h2{font-size:22px;margin-bottom:12px}
-.wrap{max-width:760px;margin:0 auto;padding:0 16px}
-button{font:inherit;font-weight:600;min-height:44px;padding:0 16px;border-radius:10px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--em);outline-offset:2px}
-.num{font-variant-numeric:tabular-nums;letter-spacing:-.01em}.neg{color:var(--bad)}.tag{font-size:12px;font-weight:600;background:var(--pk);color:var(--ink);padding:2px 8px;border-radius:99px;white-space:nowrap}
+:root{color-scheme:light dark;
+--bg:light-dark(#f2f4f3,#07130e);--card:light-dark(#fff,#0f1f18);--ink:light-dark(#0e1a14,#e9f2ed);--mut:light-dark(#5b6b63,#94a99e);
+--ln:light-dark(#e1e6e3,#1d3329);--fill:light-dark(#f5f7f6,#0a1812);--deep:#0f3d2e;--em:#00a86b;--emd:light-dark(#00804f,#3fd497);
+--ok:light-dark(#0a7d4f,#3fd497);--warn:light-dark(#b26a00,#f0b14a);--bad:light-dark(#c1121f,#ff6b74);--pk:#ffd6e0}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 "Schibsted Grotesk",system-ui,-apple-system,sans-serif;overflow-x:clip;padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+.wrap{max-width:640px;margin:0 auto;padding:0 14px}
+.num{font-variant-numeric:normal;letter-spacing:-.005em}
+button{font:inherit;cursor:pointer;color:inherit}
+:focus-visible{outline:3px solid var(--em);outline-offset:2px}
+.hide{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 
 <style>
-.hero{background:var(--em);color:#04140d;padding:20px 0 22px}
-.hero h1{font-size:clamp(28px,7vw,44px)}
-.hero p{margin:6px 0 0;font-size:15px}
-.big{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:16px}
-.big div{background:#fff;color:#0b0b0b;border-radius:14px;padding:12px 14px}
-.big small{display:block;font-size:13px;color:#444}
-.big b{display:block;font-size:clamp(19px,5.2vw,32px);white-space:nowrap;line-height:1.1}
-.big span{font-size:13px;color:#444}
-.big .full{grid-column:1/-1;background:var(--pk);color:#0b0b0b}
-:root[data-theme=dark] .big .full{background:#ffd6e0}
+.top{background:var(--deep);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 0 16px}
+.top .wrap{display:flex;align-items:center;gap:12px}
+.logo{flex:none;width:40px;height:40px;border-radius:11px;background:var(--em);display:grid;place-items:center;font-weight:800;color:#04140d;font-size:15px}
+.top h1{font-size:19px;line-height:1.15;margin:0;font-weight:800}
+.top p{margin:0;font-size:13px;color:#a9c9b9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .t{flex:1}
+.ibtn{flex:none;width:44px;height:44px;border-radius:12px;border:0;background:rgba(255,255,255,.1);color:#fff;display:grid;place-items:center}
+.ibtn svg{width:22px;height:22px}
 </style>
-<header class="hero">
+<header class="top">
  <div class="wrap">
-  <h1 id="tTitulo">Simulador de importados</h1>
-  <p id="tSub">Preencha as premissas; o resto recalcula sozinho.</p>
-  <div class="big">
-   <div class="full"><small>Resultado líquido (após IRPJ/CSLL estimado)</small><b id="kLiq" class="num"></b><span id="kLiqSub" class="num"></span></div>
-   <div><small>Antes de IRPJ/CSLL</small><b id="kAIR" class="num"></b><span id="kAIRp" class="num"></span></div>
-   <div><small>Custo/m² que zera</small><b id="kBE" class="num"></b><span id="kBEs" class="num"></span></div>
-  </div>
+  <div class="logo" aria-hidden="true">R$</div>
+  <div class="t"><h1>Simulador de importados</h1><p id="hNome">Nova simulação</p></div>
+  <button class="ibtn" id="bNew" type="button" aria-label="Nova simulação"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
  </div>
 </header>
 
 <style>
-section{padding:22px 0;border-bottom:1px solid var(--ln)}
-.f{display:grid;grid-template-columns:minmax(0,1fr) 9.5em;gap:8px 12px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--ln)}
-.f label{font-size:15px}.f label em{display:block;font-style:normal;font-size:13px;color:var(--mut)}
-.f input,.f select{width:100%;font:inherit;font-size:16px;min-height:44px;padding:0 10px;border-radius:10px;border:2px solid var(--ln);background:var(--card);color:var(--ink);text-align:right}
-.f input:focus{border-color:var(--em)}
-.f .calc{text-align:right;font-weight:600}
-.grp{font-size:13px;font-weight:600;color:var(--em);margin:16px 0 2px}
-.nome{width:100%;font:inherit;font-size:17px;font-weight:600;min-height:48px;padding:0 12px;border-radius:10px;border:2px solid var(--ln);background:var(--card);color:var(--ink)}
+.view{display:none;padding-top:14px}.view.on{display:block}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:18px;padding:16px;margin-bottom:12px}
+.card h2{font-size:15px;margin:0 0 12px;font-weight:700;display:flex;align-items:center;gap:8px}
+.card h2 .n{width:22px;height:22px;border-radius:7px;background:var(--deep);color:#fff;font-size:12px;display:grid;place-items:center}
+.fld{display:block;margin-bottom:12px}.fld:last-child{margin-bottom:0}
+.fld>span{display:block;font-size:13px;font-weight:600;color:var(--mut);margin-bottom:5px}
+.in{display:flex;align-items:center;background:var(--fill);border:1.5px solid var(--ln);border-radius:12px;min-height:52px;padding:0 12px;gap:6px;transition:border-color .15s}
+.in:focus-within{border-color:var(--em);background:var(--card)}
+.in i,.in b{font-style:normal;font-weight:500;color:var(--mut);font-size:15px;flex:none}
+.in input{flex:1;width:100%;border:0;background:none;color:var(--ink);font:inherit;font-size:19px;font-weight:600;padding:0;min-height:48px;outline:none}
+.in input.r{text-align:right}
+.fld small{display:block;font-size:12.5px;color:var(--mut);margin-top:4px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:-2px 0 12px}
+.chip{border:1.5px solid var(--ln);background:var(--card);border-radius:99px;padding:0 12px;min-height:34px;font-size:13px;font-weight:600}
+.chip.on{background:var(--deep);border-color:var(--deep);color:#fff}
+.calc{display:flex;justify-content:space-between;align-items:baseline;gap:8px;background:light-dark(#e9f7f0,#0c2a1e);border-radius:12px;padding:10px 12px;font-size:14px}
+.calc b{font-size:17px;text-align:right}.calc b small{display:block;font-size:12px;font-weight:500;color:var(--mut)}
+.calc+.calc{margin-top:6px}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px}
+.sw span{font-size:14.5px}
+.tg{position:relative;flex:none;width:52px;height:30px}
+.tg input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.tg i{position:absolute;inset:0;border-radius:99px;background:var(--ln);transition:.2s;pointer-events:none}
+.tg i::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:.2s}
+.tg input:checked+i{background:var(--em)}.tg input:checked+i::after{left:25px}
+.tg input:focus-visible+i{outline:3px solid var(--em);outline-offset:2px}
+details.card>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px}
+details.card>summary::-webkit-details-marker{display:none}
+details.card>summary h2{margin:0;flex:1;display:block}
+details.card>summary .sm{display:block;font-size:12.5px;color:var(--mut);font-weight:500;margin-top:2px}
+details.card>summary .chev{transition:.2s;color:var(--mut)}
+details[open].card>summary .chev{transform:rotate(180deg)}
+details.card .body{margin-top:14px}
+.tagE{display:inline-block;font-size:11px;font-weight:700;background:var(--pk);color:#5a0f24;border-radius:99px;padding:1px 8px;margin-left:4px;vertical-align:1px}
 </style>
-<section>
- <div class="wrap">
-  <h2>Premissas</h2>
-  <input class="nome" id="nome" type="text" aria-label="Nome da operação" placeholder="Nome da operação (ex.: Conecta × Metalflex)">
-  <div class="grp">Volume</div>
-  <div class="f"><label for="qtd">Quantidade de chapas</label><input id="qtd" inputmode="decimal"></div>
-  <div class="f"><label for="larg">Largura da chapa (m)</label><input id="larg" inputmode="decimal"></div>
-  <div class="f"><label for="alt">Altura da chapa (m)</label><input id="alt" inputmode="decimal"></div>
-  <div class="f"><label>m² vendidos<em id="m2ch"></em></label><div class="calc num" id="m2"></div></div>
-  <div class="grp">Preço e custo</div>
-  <div class="f"><label for="pv">Preço de venda por m²<em>frete embutido</em></label><input id="pv" inputmode="decimal"></div>
-  <div class="f"><label for="cu">Custo nacionalizado por m²<em>sem IPI</em></label><input id="cu" inputmode="decimal"></div>
-  <div class="f"><label for="ipi">IPI na venda (%)<em>repassado ao cliente</em></label><input id="ipi" inputmode="decimal"></div>
-  <div class="grp">Tributos (%)</div>
-  <div class="f"><label for="icc">ICMS de importação — crédito</label><input id="icc" inputmode="decimal"></div>
-  <div class="f"><label for="icv">ICMS na venda</label><input id="icv" inputmode="decimal"></div>
-  <div class="f"><label for="pis">PIS+COFINS não cumulativo<em>Lucro Real; base sem ICMS</em></label><input id="pis" inputmode="decimal"></div>
-  <div class="f"><label for="pro">Proind sobre saldo de ICMS<em>0 = revenda (CFOP 5102), sem industrialização em PE</em></label><input id="pro" inputmode="decimal"></div>
-  <div class="f"><label for="ir">IRPJ+CSLL marginal<em><span class="tag">estimativa</span> Lucro Real acima de R$ 20 mil/mês</em></label><input id="ir" inputmode="decimal"></div>
-  <div class="grp">Frete</div>
-  <div class="f"><label for="fr">Frete porto → cliente (R$)</label><input id="fr" inputmode="decimal"></div>
-  <div class="f"><label for="frc">Frete gera crédito de PIS/COFINS?</label><select id="frc"><option value="1">Sim</option><option value="0">Não</option></select></div>
+<main class="wrap">
+<section class="view on" id="v-sim" aria-label="Simular">
+
+ <div class="card">
+  <h2><span class="n">1</span>Operação</h2>
+  <label class="fld"><span>Nome da operação</span><div class="in"><input id="nome" type="text" autocomplete="off" placeholder="Ex.: Conecta × Metalflex" style="font-size:17px"></div></label>
+  <label class="fld"><span>Quantidade de chapas</span><div class="in"><input id="qtd" inputmode="decimal" class="r" placeholder="0"><b>chapas</b></div></label>
+  <div class="fld"><span>Medida da chapa</span>
+   <div class="chips" id="presets"></div>
+   <div class="row">
+    <label><div class="in"><input id="larg" inputmode="decimal" class="r" placeholder="0" aria-label="Largura em metros"><b>m</b></div><small>largura</small></label>
+    <label><div class="in"><input id="alt" inputmode="decimal" class="r" placeholder="0" aria-label="Altura em metros"><b>m</b></div><small>altura</small></label>
+   </div>
+  </div>
+  <div class="calc"><span>Área total vendida</span><b class="num" id="m2"></b></div>
  </div>
+
+ <div class="card">
+  <h2><span class="n">2</span>Preço e custo</h2>
+  <label class="fld"><span>Preço de venda</span><div class="in"><i>R$</i><input id="pv" inputmode="decimal" class="r" placeholder="0,00"><b>/m²</b></div><small>Com o frete embutido.</small></label>
+  <label class="fld"><span>Custo nacionalizado</span><div class="in"><i>R$</i><input id="cu" inputmode="decimal" class="r" placeholder="0,00"><b>/m²</b></div><small>Sem IPI, posto no porto.</small></label>
+  <div class="calc"><span>Diferença por m²</span><b class="num" id="sprm2"></b></div>
+  <div class="calc"><span>Venda total (sem IPI)</span><b class="num" id="vtot"></b></div>
+ </div>
+
+ <div class="card">
+  <h2><span class="n">3</span>Frete até o cliente</h2>
+  <label class="fld"><span>Valor do frete</span><div class="in"><i>R$</i><input id="fr" inputmode="decimal" class="r" placeholder="0,00"></div><small id="frm2"></small></label>
+  <div class="sw"><span>Frete gera crédito de PIS/COFINS</span><label class="tg"><input type="checkbox" id="frcK" aria-label="Frete gera crédito de PIS/COFINS"><i></i></label></div>
+ </div>
+
+ <details class="card" id="dTrib">
+  <summary><span class="n" style="width:22px;height:22px;border-radius:7px;background:var(--deep);color:#fff;font-size:12px;display:grid;place-items:center;font-weight:700">4</span><h2>Tributos<span class="sm" id="tribRes"></span></h2><svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></summary>
+  <div class="body">
+   <div class="row">
+    <label class="fld"><span>ICMS crédito (import.)</span><div class="in"><input id="icc" inputmode="decimal" class="r"><b>%</b></div></label>
+    <label class="fld"><span>ICMS na venda</span><div class="in"><input id="icv" inputmode="decimal" class="r"><b>%</b></div></label>
+   </div>
+   <div class="row">
+    <label class="fld"><span>PIS + COFINS</span><div class="in"><input id="pis" inputmode="decimal" class="r"><b>%</b></div><small>Lucro Real, não cumulativo</small></label>
+    <label class="fld"><span>IPI na venda</span><div class="in"><input id="ipi" inputmode="decimal" class="r"><b>%</b></div><small>Repassado ao cliente</small></label>
+   </div>
+   <div class="row">
+    <label class="fld"><span>IRPJ + CSLL <span class="tagE">estimativa</span></span><div class="in"><input id="ir" inputmode="decimal" class="r"><b>%</b></div></label>
+    <label class="fld"><span>Proind s/ saldo ICMS</span><div class="in"><input id="pro" inputmode="decimal" class="r"><b>%</b></div><small>0 = revenda sem industrialização</small></label>
+   </div>
+  </div>
+ </details>
 </section>
 
 <style>
-table{width:100%;border-collapse:collapse;font-size:15px}
-th,td{padding:9px 6px;border-bottom:1px solid var(--ln);text-align:right}
+.hero{background:var(--deep);color:#fff;border-radius:22px;padding:18px;margin-bottom:12px}
+.hero .lb{font-size:13px;color:#a9c9b9;display:flex;flex-wrap:wrap-reverse;justify-content:space-between;align-items:center;gap:6px 8px}
+.pill{font-size:12px;font-weight:700;border-radius:99px;padding:3px 10px;background:#fff;white-space:nowrap}
+.pill.ok{color:#0a7d4f}.pill.warn{color:#9a5b00}.pill.bad{color:#c1121f}
+.hero .v{font-size:clamp(32px,10vw,44px);font-weight:800;line-height:1.05;margin:6px 0 2px;letter-spacing:-.02em}
+.hero .s{font-size:14px;color:#cfe3d8}
+.meter{height:10px;border-radius:99px;background:rgba(255,255,255,.15);margin-top:14px;overflow:hidden}
+.meter i{display:block;height:100%;border-radius:99px;background:var(--em);transition:width .3s}
+.mlab{display:flex;justify-content:space-between;font-size:11.5px;color:#a9c9b9;margin-top:5px}
+.kpis{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:12px}
+.kpi{background:var(--card);border:1px solid var(--ln);border-radius:16px;padding:12px 14px}
+.kpi small{display:block;font-size:12.5px;color:var(--mut)}
+.kpi b{display:block;font-size:clamp(18px,5.4vw,23px);font-weight:800;margin:2px 0;white-space:nowrap}
+.kpi span{font-size:12.5px;color:var(--mut)}
+.wf{display:grid;gap:9px}
+.wr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;font-size:14px}
+.wr .bar{grid-column:1/-1;height:8px;border-radius:99px;background:var(--fill);overflow:hidden}
+.wr .bar i{display:block;height:100%;border-radius:99px;background:var(--bad)}
+.wr.pos .bar i{background:var(--em)}.wr.tot{font-weight:800;padding-top:8px;border-top:1.5px solid var(--ln)}
+.wr.tot .bar i{background:var(--deep)}
+:root .wr.tot .bar i{background:light-dark(var(--deep),var(--em))}
+.wr .p{color:var(--mut);font-weight:500;font-size:12.5px;margin-left:6px}
+.neg{color:var(--bad)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:9px 4px;border-bottom:1px solid var(--ln);text-align:right}
 th:first-child,td:first-child{text-align:left}
-th{font-size:13px;font-weight:600;color:var(--mut)}
-tr.tot td{font-weight:800;border-top:2px solid var(--ink)}
-.nf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:18px}
-.nf div{background:var(--card);border-radius:12px;padding:10px}
-.nf small{display:block;font-size:13px;color:var(--mut)}.nf b{font-size:17px}
-@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}.nf{grid-template-columns:minmax(0,1fr)}}
+th{font-size:12px;font-weight:600;color:var(--mut)}
+tr:last-child td{border-bottom:0}
+.lst{display:grid;gap:0}
+.li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--ln);font-size:14.5px}
+.li:last-child{border-bottom:0}.li b{white-space:nowrap}
+.sens{display:grid;gap:7px}
+.sr{display:grid;grid-template-columns:4.6em minmax(0,1fr) 7.8em;gap:8px;align-items:center;font-size:13.5px}
+.sr .bar{height:22px;border-radius:6px;background:var(--fill);overflow:hidden}
+.sr .bar i{display:block;height:100%;background:var(--em);border-radius:6px}
+.sr.n .bar i{background:var(--bad)}.sr.cur{font-weight:800}
+.sr span:last-child{text-align:right}
+.hint{font-size:13px;color:var(--mut);margin:0 0 12px}
+.empty{text-align:center;padding:28px 12px;color:var(--mut)}
+.empty b{display:block;color:var(--ink);font-size:17px;margin-bottom:4px}
 </style>
-<section>
- <div class="wrap">
-  <h2>Nota de venda</h2>
-  <div class="nf">
-   <div><small>Produtos</small><b id="nProd" class="num"></b></div>
-   <div><small>IPI</small><b id="nIpi" class="num"></b></div>
-   <div><small>Total da nota</small><b id="nTot" class="num"></b></div>
+<section class="view" id="v-res" aria-label="Resultado">
+ <div id="resEmpty" class="card empty hide"><b>Faltam dados para calcular</b>Preencha quantidade, medidas, preço de venda e custo na aba Simular.</div>
+ <div id="resBody">
+  <div class="hero">
+   <div class="lb"><span>Resultado líquido · após IRPJ/CSLL estimado</span><span class="pill" id="pill"></span></div>
+   <div class="v num" id="rLiq"></div>
+   <div class="s num" id="rLiqS"></div>
+   <div class="meter"><i id="meter"></i></div>
+   <div class="mlab"><span>0%</span><span>margem líquida sobre a venda</span><span>25%</span></div>
   </div>
-  <h2>Resultado</h2>
-  <table><thead><tr><th>Linha</th><th>R$</th><th>R$/m²</th><th>% venda</th></tr></thead><tbody id="res"></tbody></table>
- </div>
-</section>
-
-<section>
- <div class="wrap">
-  <h2>Entrada × saída</h2>
-  <table><thead><tr><th>Item</th><th>Entrada</th><th>Saída</th><th>Diferença</th></tr></thead><tbody id="es"></tbody></table>
- </div>
-</section>
-
-<section>
- <div class="wrap">
-  <h2>Referências</h2>
-  <table><tbody id="ref"></tbody></table>
+  <div class="kpis">
+   <div class="kpi"><small>Antes de IRPJ/CSLL</small><b class="num" id="kAir"></b><span class="num" id="kAirP"></span></div>
+   <div class="kpi"><small>Custo/m² que zera</small><b class="num" id="kBe"></b><span class="num" id="kBeP"></span></div>
+  </div>
+  <div class="card">
+   <h2>Da venda ao resultado</h2>
+   <div class="wf" id="wf"></div>
+  </div>
+  <div class="card">
+   <h2>Nota fiscal de venda</h2>
+   <div class="lst" id="nf"></div>
+  </div>
+  <div class="card">
+   <h2>Demonstrativo</h2>
+   <table><thead><tr><th>Linha</th><th>R$</th><th>R$/m²</th><th>%</th></tr></thead><tbody id="res"></tbody></table>
+  </div>
+  <div class="card">
+   <h2>Sensibilidade do custo</h2>
+   <p class="hint">Resultado antes do IR se o custo nacionalizado/m² mudar.</p>
+   <div class="sens" id="sens"></div>
+  </div>
+  <details class="card">
+   <summary><h2>Entrada × saída (créditos e débitos)</h2><svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></summary>
+   <div class="body"><table><thead><tr><th>Item</th><th>Entrada</th><th>Saída</th><th>Dif.</th></tr></thead><tbody id="es"></tbody></table></div>
+  </details>
+  <details class="card">
+   <summary><h2>Referências</h2><svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></summary>
+   <div class="body lst" id="ref"></div>
+  </details>
  </div>
 </section>
 
 <style>
-.bars{display:grid;gap:6px}
-.bar{display:grid;grid-template-columns:4.2em minmax(0,1fr) 9.5em;gap:8px;align-items:center;font-size:14px}
-.bar i{display:block;height:24px;border-radius:6px;background:var(--em)}
-.bar.n i{background:var(--bad)}.bar.cur{font-weight:800}
-.bar.cur span:first-child::after{content:" ◂"}
-.sens{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
-.sens input{flex:1 1 14em;font:inherit;font-size:16px;min-height:44px;padding:0 10px;border-radius:10px;border:2px solid var(--ln);background:var(--card);color:var(--ink)}
-.sens label{font-size:13px;color:var(--mut);width:100%}
+.acts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:12px}
+.btn{min-height:54px;border-radius:14px;border:1.5px solid var(--ln);background:var(--card);font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 12px}
+.btn svg{width:20px;height:20px;flex:none}
+.btn.pri{background:var(--em);border-color:var(--em);color:#04140d}
+.btn.full{grid-column:1/-1}
+.sc{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--ln)}
+.sc:last-child{border-bottom:0}
+.sc .t{flex:1}
+.sc .t b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc .t small{display:block;font-size:12.5px;color:var(--mut)}
+.sc .t .num.neg{color:var(--bad)}
+.sb{flex:none;min-height:40px;min-width:40px;border-radius:10px;border:1.5px solid var(--ln);background:var(--card);font-weight:600;font-size:13.5px;padding:0 12px}
+.sb.x{padding:0;color:var(--mut)}
+.sb.cf{background:var(--bad);border-color:var(--bad);color:#fff;padding:0 10px}
 </style>
-<section>
- <div class="wrap">
-  <h2>Sensibilidade do custo/m²</h2>
-  <p style="margin:0 0 12px;color:var(--mut);font-size:14px">Resultado antes do IR para cada custo nacionalizado. Barra vermelha = prejuízo.</p>
-  <div class="bars" id="bars"></div>
-  <div class="sens"><label for="sl">Custos testados (R$/m², separados por espaço; vazio = automático)</label><input id="sl" inputmode="decimal"></div>
+<section class="view" id="v-cen" aria-label="Cenários">
+ <div class="acts">
+  <button class="btn pri full" id="bSave" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h8V3M8 21v-7h8v7"/></svg>Salvar esta simulação</button>
+  <button class="btn" id="bShare" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>Enviar link</button>
+  <button class="btn" id="bCopy" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>Copiar resumo</button>
  </div>
+ <p class="hint">Enviar link manda a simulação inteira pelo WhatsApp: quem abre vê os mesmos números. Copiar resumo gera um texto pronto para colar.</p>
+ <div class="card"><h2>Simulações salvas neste aparelho</h2><div id="cen"></div></div>
 </section>
+</main>
 
 <style>
-.acts{display:flex;flex-wrap:wrap;gap:8px}
-.acts .pri{background:var(--em);border-color:var(--em);color:#04140d}
-.cen{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:8px}
-.cen li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;background:var(--card);border-radius:12px;padding:8px 10px}
-.cen small{display:block;color:var(--mut);font-size:13px}
-.msg{font-size:14px;color:var(--em);min-height:1.5em;margin:8px 0 0}
-footer{padding:18px 0 40px;font-size:13px;color:var(--mut)}
+.dock{position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom));z-index:5;padding:0 10px 8px;pointer-events:none}
+.dock button{pointer-events:auto;width:100%;max-width:620px;margin:0 auto;display:flex;align-items:center;gap:12px;border:0;border-radius:16px;background:var(--deep);color:#fff;padding:10px 14px;min-height:58px;box-shadow:0 8px 24px rgba(4,20,13,.28);text-align:left}
+.dock .l{flex:1}
+.dock small{display:block;font-size:12px;color:#a9c9b9}
+.dock b{font-size:20px;font-weight:800}
+.dock .m{font-size:13px;font-weight:700;border-radius:99px;padding:4px 10px;background:#fff;color:#0a7d4f}
+.dock .m.warn{color:#9a5b00}.dock .m.bad{color:#c1121f}
+.dock svg{width:20px;height:20px;flex:none;opacity:.8}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--ln);padding-bottom:env(safe-area-inset-bottom)}
+.tabs .wrap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:0 6px}
+.tab{border:0;background:none;min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12.5px;font-weight:600;color:var(--mut)}
+.tab svg{width:24px;height:24px}
+.tab.on{color:var(--emd)}
+.toast{position:fixed;left:50%;bottom:calc(140px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;z-index:9;background:var(--ink);color:var(--bg);font-size:14px;font-weight:600;border-radius:12px;padding:10px 16px;transition:.25s;pointer-events:none;max-width:90vw;text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
 </style>
-<section>
+<div class="dock" id="dock"><button type="button" id="bDock"><span class="l"><small>Resultado líquido</small><b class="num" id="dLiq">R$ 0,00</b></span><span class="m num" id="dMg">0,0%</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button></div>
+<nav class="tabs" aria-label="Seções">
  <div class="wrap">
-  <h2>Cenários</h2>
-  <div class="acts">
-   <button class="pri" id="bSave" type="button">Salvar cenário</button>
-   <button id="bShare" type="button">Enviar cenário</button>
-   <button id="bCopy" type="button">Copiar resumo</button>
-   <button id="bReset" type="button">Limpar</button>
-  </div>
-  <p class="msg" id="msg" role="status"></p>
-  <ul class="cen" id="cen"></ul>
+  <button class="tab on" data-v="v-sim" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M16 11h0M8 15h2M12 15h2M8 18h2M12 18h2M16 15v3"/></svg>Simular</button>
+  <button class="tab" data-v="v-res" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>Resultado</button>
+  <button class="tab" data-v="v-cen" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 4h16v4H4zM4 10h16v4H4zM4 16h16v4H4z"/></svg>Cenários</button>
  </div>
-</section>
-<footer><div class="wrap">Fórmulas da planilha Conecta.xlsx (aba Operacao Suape), conferidas em 16/12/2026. Cenários ficam salvos só neste aparelho. Para mandar para alguém, use Enviar cenário: os números vão dentro do link, não ficam em servidor nenhum. IRPJ/CSLL é estimativa.</div></footer>
+</nav>
+<div class="toast" id="toast" role="status"></div>
 
 <script>
 {
 const D={nome:'',qtd:0,larg:0,alt:0,pv:0,cu:0,ipi:6.5,icc:20.5,icv:20.5,pis:9.25,pro:0,ir:34,fr:0,frc:'1',sl:''};
-const F=['nome','qtd','larg','alt','pv','cu','ipi','icc','icv','pis','pro','ir','fr','frc','sl'];
+const F=['nome','qtd','larg','alt','pv','cu','ipi','icc','icv','pis','pro','ir','fr'];
+const DEC={qtd:[0,0],larg:[2,3],alt:[2,3],pv:[2,6],cu:[2,6],fr:[2,2],ipi:[0,2],icc:[0,2],icv:[0,2],pis:[0,2],pro:[0,2],ir:[0,2]};
+const PRESETS=[[1.9,2.44],[2.25,3.21],[2.25,3.3],[2.2,3.21],[1.6,2.2]];
 const $=i=>document.getElementById(i);
 const K='simImportados.v1';
-const brl=(v,d=2)=>v.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const brl=(v,a=2,b=a)=>(isFinite(v)?v:0).toLocaleString('pt-BR',{minimumFractionDigits:a,maximumFractionDigits:b});
 const R=v=>'R$ '+brl(v);
 const P=v=>brl(v*100,1)+'%';
-const fmtIn=(k,v)=>typeof v==='number'?String(v).replace('.',','):v;
-const num=s=>{s=String(s).trim().replace(/\s/g,'');if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');const n=parseFloat(s);return isFinite(n)?n:0};
-const cls=v=>v<0?' class="num neg"':' class="num"';
-let st={...D};
-const store={get(){try{return JSON.parse(localStorage.getItem(K)||'{}')}catch(e){return{}}},set(o){try{localStorage.setItem(K,JSON.stringify(o));return true}catch(e){return false}}};
+const num=s=>{s=String(s??'').trim().replace(/\s|R\$|%/g,'');if(!s)return 0;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');const n=parseFloat(s);return isFinite(n)?n:0};
+const fmt=(k,v)=>{if(!v&&k!=='ipi'&&k!=='icc'&&k!=='icv'&&k!=='pis'&&k!=='ir'&&k!=='pro')return'';const[a,b]=DEC[k];return brl(v,a,b)};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let sl='';
 
-function read(){const o={};for(const k of F)o[k]=k==='nome'||k==='frc'||k==='sl'?$(k).value:num($(k).value);return o}
-function fill(o){for(const k of F)$(k).value=fmtIn(k,o[k]??D[k])}
+function read(){const o={sl};for(const k of F)o[k]=k==='nome'?$(k).value:num($(k).value);o.frc=$('frcK').checked?'1':'0';return o}
+function fill(o){o={...D,...o};for(const k of F)$(k).value=k==='nome'?o.nome:fmt(k,o[k]);$('frcK').checked=o.frc!=='0';sl=o.sl||''}
 
-// núcleo de cálculo: replica a aba "Operacao Suape"
+// núcleo de cálculo — idêntico à planilha Conecta.xlsx, aba "Operacao Suape"
 function calc(o,custo){
  const c=custo??o.cu,a={};
  a.m2ch=o.larg*o.alt; a.m2=o.qtd*a.m2ch;
@@ -202,82 +310,107 @@ function calc(o,custo){
  a.k=a.m2*(1-icc)*(1-pis);
  return a;
 }
-// custo que leva o resultado antes do IR a um alvo (bisseção: correto também com Proind > 0)
 function custoPara(o,alvo){
  let lo=0,hi=Math.max(o.pv*5,1);
  if(calc(o,lo).air<alvo)return null;
  for(let i=0;i<80;i++){const m=(lo+hi)/2;calc(o,m).air>alvo?lo=m:hi=m}
  return(lo+hi)/2;
 }
+const status=m=>m<0?['bad','Prejuízo']:m<0.05?['warn','Margem apertada']:m<0.10?['warn','Margem moderada']:['ok','Margem saudável'];
 
 function render(){
- const o=read();st=o;const a=calc(o);
- const pm=v=>a.m2?v/a.m2:0,pv=v=>a.venda?v/a.venda:0;
- $('tTitulo').textContent=o.nome||'Simulador de importados';
- $('m2ch').textContent=brl(a.m2ch,3)+' m² por chapa';
- $('m2').textContent=brl(a.m2)+' m²';
- $('kLiq').textContent=R(a.liq);$('kLiq').className='num'+(a.liq<0?' neg':'');
- $('kLiqSub').textContent=R(pm(a.liq))+'/m² · '+P(pv(a.liq))+' da venda';
- $('kAIR').textContent=R(a.air);$('kAIR').className='num'+(a.air<0?' neg':'');
- $('kAIRp').textContent=P(pv(a.air))+' da venda';
- const be=custoPara(o,0);
- $('kBE').textContent=be==null?'—':R(be);
- $('kBEs').textContent=be==null?'':'hoje: '+R(o.cu)+' · folga '+R(be-o.cu);
- $('nProd').textContent=R(a.venda);$('nIpi').textContent=R(a.ipiV);$('nTot').textContent=R(a.nota);
- const rows=[['Spread bruto',a.spread],['(−) ICMS líquido',a.icmsL],['(−) PIS/COFINS líquido',a.pisL],['(−) Frete líquido de crédito',a.frete],['(+) Proind',a.proind],['Antes de IRPJ/CSLL',a.air,1],['(−) IRPJ/CSLL (estimativa)',a.irv],['Resultado líquido',a.liq,1]];
- $('res').innerHTML=rows.map(([n,v,t])=>`<tr${t?' class="tot"':''}><td>${n}</td><td${cls(v)}>${brl(v)}</td><td${cls(v)}>${brl(pm(v))}</td><td${cls(v)}>${P(pv(v))}</td></tr>`).join('');
- const es=[['Preço por m²',o.cu,o.pv],['Produtos',a.eProd,a.sProd],['ICMS (crédito × débito)',a.eIcms,a.sIcms],['PIS/COFINS (crédito × débito)',a.ePis,a.sPis]];
- $('es').innerHTML=es.map(([n,e,s])=>`<tr><td>${n}</td><td class="num">${brl(e)}</td><td class="num">${brl(s)}</td><td${cls(s-e)}>${brl(s-e)}</td></tr>`).join('');
- const c10=custoPara(o,0.1*a.venda);
- const ref=[['Custo/m² que zera o resultado',be==null?'—':R(be)],['Custo/m² para 10% de margem antes do IR',c10==null?'—':R(c10)],['Cada R$ 1,00/m² a mais no custo tira',R(-a.k)],['Frete embutido no preço (R$/m²)',R(a.m2?o.fr/a.m2:0)]];
- $('ref').innerHTML=ref.map(([n,v])=>`<tr><td>${n}</td><td class="num"${v.includes('-')?' style="color:var(--bad)"':''}>${v}</td></tr>`).join('');
- let cs=String(o.sl).split(/\s+/).map(num).filter(v=>v>0);if(!cs.length&&o.cu>0)cs=[.8,.9,1,1.1,1.2,1.3,1.4].map(f=>Math.round(o.cu*f*100)/100);
- const pts=cs.map(c=>({c,r:calc(o,c).air}));
- const mx=Math.max(1,...pts.map(p=>Math.abs(p.r)));
- $('bars').innerHTML=pts.map(p=>`<div class="bar${p.r<0?' n':''}${Math.abs(p.c-o.cu)<0.005?' cur':''}"><span class="num">${brl(p.c)}</span><i style="width:${Math.max(2,Math.abs(p.r)/mx*100)}%"></i><span class="num${p.r<0?' neg':''}" style="text-align:right">${brl(p.r,0)} · ${P(pv(p.r))}</span></div>`).join('');
+ const o=read(),a=calc(o),ok=a.venda>0;
+ const pm=v=>a.m2?v/a.m2:0,pv=v=>a.venda?v/a.venda:0,mg=pv(a.liq),[st,stT]=status(mg);
+ $('hNome').textContent=o.nome||'Nova simulação';
+ $('m2').textContent=a.m2?brl(a.m2)+' m²':'—';
+ $('sprm2').innerHTML=o.pv||o.cu?R(o.pv-o.cu)+(o.cu?'<small>markup de '+brl((o.pv/o.cu-1)*100,1)+'%</small>':''):'—';
+ $('sprm2').className='num'+(o.pv-o.cu<0?' neg':'');
+ $('vtot').textContent=ok?R(a.venda):'—';
+ $('frm2').textContent=o.fr&&a.m2?'Equivale a '+R(o.fr/a.m2)+'/m² embutido no preço.':'';
+ $('tribRes').textContent=`ICMS ${brl(o.icc,0,2)}% / ${brl(o.icv,0,2)}% · PIS/COFINS ${brl(o.pis,0,2)}% · IR ${brl(o.ir,0,2)}%`+(o.pro?` · Proind ${brl(o.pro,0,2)}%`:'');
+ $('dLiq').textContent=R(a.liq);$('dMg').textContent=ok?P(mg):'—';$('dMg').className='m num'+(ok&&st!=='ok'?' '+st:'');
+ $('resEmpty').classList.toggle('hide',ok);$('resBody').classList.toggle('hide',!ok);
+ if(ok){
+  $('rLiq').textContent=R(a.liq);
+  $('rLiqS').textContent=`${P(mg)} da venda · ${R(pm(a.liq))} por m²`;
+  $('pill').textContent=stT;$('pill').className='pill '+st;
+  $('meter').style.width=Math.max(0,Math.min(100,mg/0.25*100))+'%';
+  $('meter').style.background=st==='bad'?'var(--bad)':st==='warn'?'#f0b14a':'var(--em)';
+  const be=custoPara(o,0);
+  $('kAir').textContent=R(a.air);$('kAir').className='num'+(a.air<0?' neg':'');
+  $('kAirP').textContent=P(pv(a.air))+' da venda';
+  $('kBe').textContent=be==null?'—':R(be);
+  $('kBeP').textContent=be==null?'':'folga de '+R(be-o.cu)+' ('+brl(o.cu?(be/o.cu-1)*100:0,0)+'%)';
+  const wf=[['Venda (produtos)',a.venda,1],['Custo nacionalizado',-a.eProd],['ICMS líquido',a.icmsL],['PIS/COFINS líquido',a.pisL],['Frete líquido de crédito',a.frete]];
+  if(a.proind)wf.push(['Proind',a.proind,1]);
+  wf.push(['IRPJ/CSLL (estimativa)',a.irv],['Resultado líquido',a.liq,2]);
+  $('wf').innerHTML=wf.map(([n,v,t])=>`<div class="wr${t===1?' pos':''}${t===2?' tot':''}"><span>${n}</span><b class="num${v<0?' neg':''}">${t===2?R(v):(v<0?'− ':'+ ')+R(Math.abs(v))}<span class="p">${P(Math.abs(pv(v)))}</span></b><div class="bar"><i style="width:${Math.min(100,Math.abs(pv(v))*100)}%"></i></div></div>`).join('');
+  $('nf').innerHTML=[['Produtos',a.venda],['IPI ('+brl(o.ipi,0,2)+'%)',a.ipiV],['Total da nota',a.nota]].map(([n,v],i)=>`<div class="li"${i===2?' style="font-weight:800"':''}><span>${n}</span><b class="num">${R(v)}</b></div>`).join('');
+  const rows=[['Spread bruto',a.spread],['(−) ICMS líquido',a.icmsL],['(−) PIS/COFINS líq.',a.pisL],['(−) Frete líquido',a.frete],['(+) Proind',a.proind],['Antes do IR',a.air,1],['(−) IRPJ/CSLL',a.irv],['Líquido',a.liq,1]];
+  $('res').innerHTML=rows.map(([n,v,t])=>`<tr${t?' style="font-weight:800"':''}><td>${n}</td><td class="num${v<0?' neg':''}">${brl(v)}</td><td class="num${v<0?' neg':''}">${brl(pm(v))}</td><td class="num${v<0?' neg':''}">${P(pv(v))}</td></tr>`).join('');
+  const es=[['Preço/m²',o.cu,o.pv],['Produtos',a.eProd,a.sProd],['ICMS',a.eIcms,a.sIcms],['PIS/COFINS',a.ePis,a.sPis]];
+  $('es').innerHTML=es.map(([n,e,s])=>`<tr><td>${n}</td><td class="num">${brl(e)}</td><td class="num">${brl(s)}</td><td class="num${s-e<0?' neg':''}">${brl(s-e)}</td></tr>`).join('');
+  const c10=custoPara(o,0.1*a.venda);
+  $('ref').innerHTML=[['Custo/m² que zera o resultado',be==null?'—':R(be)],['Custo/m² para 10% de margem antes do IR',c10==null?'—':R(c10)],['Cada R$ 1,00/m² a mais no custo tira',R(a.k)],['Frete embutido no preço',R(a.m2?o.fr/a.m2:0)+'/m²']].map(([n,v])=>`<div class="li"><span>${n}</span><b class="num">${v}</b></div>`).join('');
+  let cs=String(sl).split(/\s+/).map(num).filter(v=>v>0);
+  if(!cs.length&&o.cu>0){cs=[-.15,-.1,-.05,0,.05,.1,.15,.2].map(f=>Math.round(o.cu*(1+f)*100)/100)}
+  const pts=cs.map(c=>({c,r:calc(o,c).air})),mx=Math.max(1,...pts.map(p=>Math.abs(p.r)));
+  $('sens').innerHTML=pts.map(p=>`<div class="sr${p.r<0?' n':''}${Math.abs(p.c-o.cu)<0.005?' cur':''}"><span class="num">${R(p.c).replace('R$ ','')}${Math.abs(p.c-o.cu)<0.005?' ◂':''}</span><div class="bar"><i style="width:${Math.max(2,Math.abs(p.r)/mx*100)}%"></i></div><span class="num${p.r<0?' neg':''}">${brl(p.r,0)} · ${P(pv(p.r))}</span></div>`).join('');
+ }
+ document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',+c.dataset.l===o.larg&&+c.dataset.a===o.alt));
  try{localStorage.setItem(K+'.atual.app',JSON.stringify(o))}catch(e){}
 }
 
+$('presets').innerHTML=PRESETS.map(([l,a])=>`<button type="button" class="chip num" data-l="${l}" data-a="${a}">${brl(l,2)} × ${brl(a,2)}</button>`).join('');
+$('presets').addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c)return;$('larg').value=fmt('larg',+c.dataset.l);$('alt').value=fmt('alt',+c.dataset.a);render()});
+
+const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2600)};
+function go(v){document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id===v));document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.v===v));$('dock').classList.toggle('hide',v!=='v-sim');scrollTo({top:0})}
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>go(t.dataset.v)));
+$('bDock').addEventListener('click',()=>go('v-res'));
+
+document.addEventListener('input',e=>{if(F.includes(e.target.id)||e.target.id==='frcK')render()});
+document.addEventListener('change',e=>{if(e.target.id==='frcK')render()});
+document.addEventListener('focusout',e=>{const k=e.target.id;if(DEC[k]){e.target.value=fmt(k,num(e.target.value))}});
+document.addEventListener('focusin',e=>{if(DEC[e.target.id])setTimeout(()=>e.target.select?.(),0)});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){const ins=[...document.querySelectorAll('#v-sim input:not([type=checkbox])')].filter(i=>i.offsetParent);const i=ins.indexOf(e.target);if(i>-1){e.preventDefault();(ins[i+1]||e.target).focus();if(!ins[i+1])e.target.blur()}}});
+
+const store={get(){try{return JSON.parse(localStorage.getItem(K)||'{}')}catch(e){return{}}},set(o){try{localStorage.setItem(K,JSON.stringify(o));return true}catch(e){return false}}};
 function listCen(){
  const c=store.get(),ks=Object.keys(c).sort((x,y)=>(c[y]._t||0)-(c[x]._t||0));
- $('cen').innerHTML=ks.length?ks.map((k,i)=>{const o=c[k],a=calc(o);const n=document.createElement('b');n.textContent=k;return`<li><div>${n.outerHTML}<small class="num">${new Date(o._t).toLocaleDateString('pt-BR')} · líquido ${R(a.liq)} · custo ${R(o.cu)}/m²</small></div><button type="button" data-a="ab" data-i="${i}">Abrir</button><button type="button" data-a="ex" data-i="${i}" aria-label="Excluir">✕</button></li>`}).join(''):'<li><div><small>Nenhum cenário salvo ainda.</small></div></li>';
  $('cen').dataset.keys=JSON.stringify(ks);
+ $('cen').innerHTML=ks.length?ks.map((k,i)=>{const o={...D,...c[k]},a=calc(o),m=a.venda?a.liq/a.venda:0;return`<div class="sc"><div class="t"><b>${esc(o.nome||'Sem nome')}</b><small class="num">${new Date(o._t).toLocaleDateString('pt-BR')} · custo ${R(o.cu)} · venda ${R(o.pv)}</small><small class="num${a.liq<0?' neg':''}">Líquido ${R(a.liq)} · ${P(m)}</small></div><button class="sb" type="button" data-a="ab" data-i="${i}">Abrir</button><button class="sb x" type="button" data-a="ex" data-i="${i}" aria-label="Excluir"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>`}).join(''):'<div class="empty" style="padding:16px 0"><b>Nenhuma simulação salva</b>Use “Salvar esta simulação” para guardar e comparar depois.</div>';
 }
-const say=t=>{$('msg').textContent=t;clearTimeout(say.t);say.t=setTimeout(()=>$('msg').textContent='',4000)};
-
 $('cen').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
  const k=JSON.parse($('cen').dataset.keys)[+b.dataset.i],c=store.get();
- if(b.dataset.a==='ab'){fill(c[k]);render();say('Cenário "'+k+'" aberto.');scrollTo({top:0})}
- else{if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Excluir?';setTimeout(()=>{b.dataset.c='';b.textContent='✕'},3000);return}delete c[k];store.set(c);listCen();say('Cenário excluído.')}
+ if(b.dataset.a==='ab'){fill(c[k]);render();go('v-sim');toast('Simulação aberta')}
+ else{if(!b.classList.contains('cf')){b.classList.add('cf');b.textContent='Excluir';setTimeout(()=>{if(b.isConnected)listCen()},3000);return}delete c[k];store.set(c);listCen();toast('Simulação excluída')}
 });
 $('bSave').addEventListener('click',()=>{
- const o=read(),k=(o.nome||'Cenário').trim()+' · custo '+brl(o.cu)+' · venda '+brl(o.pv);
- const c=store.get();c[k]={...o,_t:Date.now()};
- say(store.set(c)?'Salvo neste aparelho.':'Não deu para salvar neste navegador.');listCen();
+ const o=read(),k=(o.nome||'Sem nome').trim()+' · '+brl(o.cu)+' / '+brl(o.pv),c=store.get();
+ c[k]={...o,_t:Date.now()};toast(store.set(c)?'Simulação salva neste aparelho':'Não foi possível salvar');listCen();
 });
-$('bReset').addEventListener('click',()=>{fill(D);render();say('Campos limpos.')});
-$('bCopy').addEventListener('click',async()=>{
- const o=read(),a=calc(o),be=custoPara(o,0);
- const t=[`*${o.nome||'Simulação'}*`,`${brl(o.qtd,0)} chapas ${brl(o.larg)}×${brl(o.alt)} = ${brl(a.m2)} m²`,`Venda ${R(o.pv)}/m² · custo ${R(o.cu)}/m²`,`Nota: ${R(a.nota)} (produtos ${R(a.venda)} + IPI ${R(a.ipiV)})`,`Spread: ${R(a.spread)}`,`ICMS líq.: ${R(a.icmsL)} · PIS/COFINS líq.: ${R(a.pisL)}`,`Frete líq.: ${R(a.frete)} · Proind: ${R(a.proind)}`,`Antes do IR: ${R(a.air)} (${P(a.venda?a.air/a.venda:0)})`,`Líquido: ${R(a.liq)} (${P(a.venda?a.liq/a.venda:0)}) — IR estimado`,`Custo/m² que zera: ${be==null?'—':R(be)}`].join('\n');
- try{await navigator.clipboard.writeText(t);say('Resumo copiado. É só colar no WhatsApp.')}catch(e){say('Seu navegador bloqueou a cópia.')}
-});
-document.addEventListener('input',e=>{if(F.includes(e.target.id))render()});
-document.addEventListener('change',e=>{if(F.includes(e.target.id))render()});
+$('bNew').addEventListener('click',()=>{fill(D);render();go('v-sim');$('nome').focus();toast('Nova simulação')});
 
+const resumo=()=>{const o=read(),a=calc(o),be=custoPara(o,0),pv=v=>P(a.venda?v/a.venda:0);
+ return[`*${o.nome||'Simulação'}*`,`${brl(o.qtd,0)} chapas ${brl(o.larg)} × ${brl(o.alt)} m = ${brl(a.m2)} m²`,`Venda ${R(o.pv)}/m² · custo ${R(o.cu)}/m²`,`Nota: ${R(a.nota)} (produtos ${R(a.venda)} + IPI ${R(a.ipiV)})`,``,`Spread bruto: ${R(a.spread)}`,`ICMS líquido: ${R(a.icmsL)}`,`PIS/COFINS líquido: ${R(a.pisL)}`,`Frete líquido: ${R(a.frete)}`+(a.proind?` · Proind: ${R(a.proind)}`:''),`*Antes do IR: ${R(a.air)} (${pv(a.air)})*`,`*Líquido: ${R(a.liq)} (${pv(a.liq)})* — IR estimado`,`Custo/m² que zera: ${be==null?'—':R(be)}`].join('\n')};
+$('bCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(resumo());toast('Resumo copiado — cole no WhatsApp')}catch(e){toast('Não consegui copiar')}});
 const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const dec=t=>JSON.parse(decodeURIComponent(escape(atob(t.replace(/-/g,'+').replace(/_/g,'/')))));
 $('bShare').addEventListener('click',async()=>{
- const o=read(),u=location.origin+location.pathname+'#c='+enc(o),t=(o.nome||'Simulação')+' — abra para ver o cenário:';
+ const o=read(),u=location.origin+location.pathname+'#c='+enc(o),t=(o.nome||'Simulação')+' — toque para abrir a simulação:';
  try{if(navigator.share){await navigator.share({title:o.nome||'Simulação',text:t,url:u});return}}catch(e){if(e.name==='AbortError')return}
- try{await navigator.clipboard.writeText(t+' '+u);say('Link do cenário copiado. Cole no WhatsApp.')}catch(e){say('Não consegui copiar o link.')}
+ try{await navigator.clipboard.writeText(t+' '+u);toast('Link copiado — cole no WhatsApp')}catch(e){toast('Não consegui copiar o link')}
 });
+
 let ini=D;try{const s=JSON.parse(localStorage.getItem(K+'.atual.app')||'null');if(s)ini={...D,...s}}catch(e){}
-try{const m=location.hash.match(/^#c=([\w-]+)/);if(m){ini={...D,...dec(m[1])};history.replaceState(null,'',location.pathname);setTimeout(()=>say('Cenário recebido por link. Salve se quiser guardar.'),50)}}catch(e){}
+let viaLink=false;
+try{const m=location.hash.match(/^#c=([\w-]+)/);if(m){ini={...D,...dec(m[1])};viaLink=true;history.replaceState(null,'',location.pathname)}}catch(e){}
 fill(ini);render();listCen();
+if(viaLink){go('v-res');setTimeout(()=>toast('Simulação recebida por link'),300)}
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }
 </script>
-
 </body>
 </html>
