@@ -119,13 +119,13 @@ details.card .body{margin-top:14px}
     <label class="fld"><span>Câmbio</span><div class="in"><i>R$</i><input id="cam" inputmode="decimal" class="r" placeholder="0,0000"></div><small>por US$ (o da DI)</small></label>
    </div>
    <label class="fld"><span>Despesas que entram na base do ICMS</span><div class="in"><i>R$</i><input id="dadu" inputmode="decimal" class="r" placeholder="0,00"></div><small>Total da operação: Siscomex, AFRMM e outras despesas aduaneiras.</small></label>
-   <label class="fld"><span>Outras despesas da importação</span><div class="in"><i>R$</i><input id="dout" inputmode="decimal" class="r" placeholder="0,00"></div><small>Total da operação: despachante, armazenagem, frete até o armazém e comissões.</small></label>
    <div id="impRes"></div>
   </div>
   <div id="boxMan" class="hide">
   <label class="fld"><span>Custo nacionalizado</span><div class="in"><i>R$</i><input id="cu" inputmode="decimal" class="r" placeholder="0,00"><b>/m²</b></div><small>Sem IPI, posto no porto.</small></label>
-  <label class="fld"><span>Base do IPI na importação</span><div class="in"><i>R$</i><input id="ibase" inputmode="decimal" class="r" placeholder="0,00"><b>/m²</b></div><small id="ibaseH">Valor aduaneiro (CIF) + Imposto de Importação, por m². O app aplica a alíquota de IPI da importação e calcula o crédito.</small></label>
+  <label class="fld"><span>Base do IPI na compra</span><div class="in"><i>R$</i><input id="ibase" inputmode="decimal" class="r" placeholder="0,00"><b>/m²</b></div><small id="ibaseH">Valor aduaneiro (CIF) + Imposto de Importação, por m². O app aplica a alíquota de IPI da importação e calcula o crédito.</small></label>
   </div>
+  <label class="fld"><span id="doutL">Outras despesas da importação</span><div class="in"><i>R$</i><input id="dout" inputmode="decimal" class="r" placeholder="0,00"></div><small id="doutH">Total da operação: despachante, armazenagem, frete até o armazém e comissões.</small></label>
   <div class="calc" style="margin-top:12px"><span>Diferença por m²</span><b class="num" id="sprm2"></b></div>
   <div class="calc"><span>Venda total (sem IPI)</span><b class="num" id="vtot"></b></div>
  </div>
@@ -360,8 +360,8 @@ function calc(o,x){
   a.d=di(o,a.m2); a.cuEq=a.m2?a.d.nac/a.m2:0;
   a.eProd=a.d.nac; a.eIcms=a.d.icms; a.ePis=a.d.pis+a.d.cof; a.ipiE=a.d.ipi; a.ipiBase=a.d.cif+a.d.ii;
  }else{
-  const c=x??o.cu; a.cuEq=c;
-  a.eProd=c*a.m2; a.eIcms=a.eProd*icc; a.ePis=(a.eProd-a.eIcms)*pis;
+  const c=x??o.cu,mer=c*a.m2;
+  a.eProd=mer+(o.dout||0); a.cuEq=a.m2?a.eProd/a.m2:c; a.eIcms=mer*icc; a.ePis=(mer-a.eIcms)*pis;
   a.ipiE=(o.ibase||0)*(o.ipii||0)/100*a.m2; a.ipiBase=(o.ibase||0)*a.m2;
  }
  a.hasIpiC=imp?a.d.cif>0:!!o.ibase;
@@ -394,6 +394,8 @@ function render(){
  document.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.m===o.modo));
  $('boxImp').classList.toggle('hide',!imp);$('boxMan').classList.toggle('hide',imp);$('rowImpT').classList.toggle('hide',!imp);
  $('hNome').textContent=o.nome||'Nova simulação';
+ $('doutL').textContent=imp?'Outras despesas da importação':'Despesas sem crédito de impostos';
+ $('doutH').textContent=imp?'Total da operação: despachante, armazenagem, frete até o armazém e comissões.':'Total da operação: comissões, frete até o depósito e outros custos que não geram crédito de ICMS nem de PIS/COFINS.';
  $('m2').textContent=a.m2?brl(a.m2)+' m²':'—';
  const cu=a.cuEq;
  $('sprm2').innerHTML=o.pv||cu?R(o.pv-cu)+(cu?'<small>markup de '+brl((o.pv/cu-1)*100,1)+'%</small>':''):'—';
@@ -417,14 +419,14 @@ function render(){
   $('kBeL').textContent=imp?'Câmbio que zera':'Custo/m² que zera';
   $('kBe').textContent=be==null?'—':RL(o,be);
   $('kBeP').textContent=be==null?'':(imp?'hoje R$ '+brl(x,2,4)+' · folga ':'folga de '+R(be-x)+' (')+brl(x?(be/x-1)*100:0,0)+'%'+(imp?'':')');
-  const wf=[['Venda (produtos)',a.venda,1],['Custo nacionalizado',-a.eProd],['ICMS líquido',a.icmsL],['PIS/COFINS líquido',a.pisL],['Frete líquido de crédito',a.frete]];
+  const wf=[['Venda (produtos)',a.venda,1],[imp?'Custo nacionalizado':'Custo de compra + despesas',-a.eProd],['ICMS líquido',a.icmsL],['PIS/COFINS líquido',a.pisL],['Frete líquido de crédito',a.frete]];
   if(a.proind)wf.push(['Proind',a.proind,1]);
   wf.push(['IRPJ/CSLL (estimativa)',a.irv],['Resultado líquido',a.liq,2]);
   $('wf').innerHTML=wf.map(([n,v,t])=>`<div class="wr${t===1?' pos':''}${t===2?' tot':''}"><span>${n}</span><b class="num${v<0?' neg':''}">${t===2?R(v):(v<0?'− ':'+ ')+R(Math.abs(v))}<span class="p">${P(Math.abs(pv(v)))}</span></b><div class="bar"><i style="width:${Math.min(100,Math.abs(pv(v))*100)}%"></i></div></div>`).join('');
   $('impCard').classList.toggle('hide',!imp);
   if(imp)$('impTab').innerHTML=impRows(a).map(([n,v,t])=>`<tr${t?' style="font-weight:800"':''}><td>${n}</td><td class="num${v<0?' neg':''}">${brl(v)}</td><td class="num${v<0?' neg':''}">${brl(pm(v))}</td></tr>`).join('');
   $('nf').innerHTML=[['Produtos',a.venda],['IPI ('+brl(o.ipi,0,2)+'%)',a.ipiV],['Total da nota',a.nota]].map(([n,v],i)=>`<div class="li"${i===2?' style="font-weight:800"':''}><span>${n}</span><b class="num">${R(v)}</b></div>`).join('');
-  $('ipiBox').innerHTML=[['Débito na venda (cobrado do cliente)',R(a.ipiV)],['(−) Crédito da importação',a.hasIpiC?R(a.ipiE)+' ('+brl(o.ipii,0,2)+'% s/ '+R(a.ipiBase)+')':'base não informada'],[a.hasIpiC?(a.ipiSaldo>=0?'IPI a recolher':'Saldo credor de IPI'):'IPI a recolher',a.hasIpiC?R(Math.abs(a.ipiSaldo)):'—']].map(([n,v],i)=>`<div class="li"${i===2?' style="font-weight:800"':''}><span>${n}</span><b class="num">${v}</b></div>`).join('')+`<p class="hint" style="margin:10px 0 0">${a.hasIpiC?'':(imp?'Informe o CIF e o câmbio (aba Simular) para ver o saldo. ':'Informe a base do IPI na importação (aba Simular, cartão 2) para ver o saldo. ')}O IPI não altera o resultado: o da venda é cobrado do cliente e o da importação é recuperado como crédito${a.hasIpiC&&a.ipiSaldo<0?'. Atenção: saldo credor só vira dinheiro se for usado em outras saídas':''}.</p>`;
+  $('ipiBox').innerHTML=[['Débito na venda (cobrado do cliente)',R(a.ipiV)],[imp?'(−) Crédito da importação':'(−) Crédito da compra',a.hasIpiC?R(a.ipiE)+' ('+brl(o.ipii,0,2)+'% s/ '+R(a.ipiBase)+')':'base não informada'],[a.hasIpiC?(a.ipiSaldo>=0?'IPI a recolher':'Saldo credor de IPI'):'IPI a recolher',a.hasIpiC?R(Math.abs(a.ipiSaldo)):'—']].map(([n,v],i)=>`<div class="li"${i===2?' style="font-weight:800"':''}><span>${n}</span><b class="num">${v}</b></div>`).join('')+`<p class="hint" style="margin:10px 0 0">${a.hasIpiC?'':(imp?'Informe o CIF e o câmbio (aba Simular) para ver o saldo. ':'Informe a base do IPI na importação (aba Simular, cartão 2) para ver o saldo. ')}O IPI não altera o resultado: o da venda é cobrado do cliente e o da importação é recuperado como crédito${a.hasIpiC&&a.ipiSaldo<0?'. Atenção: saldo credor só vira dinheiro se for usado em outras saídas':''}.</p>`;
   const rows=[['Spread bruto',a.spread],['(−) ICMS líquido',a.icmsL],['(−) PIS/COFINS líq.',a.pisL],['(−) Frete líquido',a.frete],['(+) Proind',a.proind],['Antes do IR',a.air,1],['(−) IRPJ/CSLL',a.irv],['Líquido',a.liq,1]];
   $('res').innerHTML=rows.map(([n,v,t])=>`<tr${t?' style="font-weight:800"':''}><td>${n}</td><td class="num${v<0?' neg':''}">${brl(v)}</td><td class="num${v<0?' neg':''}">${brl(pm(v))}</td><td class="num${v<0?' neg':''}">${P(pv(v))}</td></tr>`).join('');
   const es=[['Preço/m²',cu,o.pv],['Produtos',a.eProd,a.sProd],['ICMS',a.eIcms,a.sIcms],['PIS/COFINS',a.ePis,a.sPis],['IPI',a.ipiE,a.ipiV]];
@@ -529,7 +531,8 @@ function pdf(){
  const base={theme:'plain',margin:{left:M,right:M},styles:{font:'Roboto',fontSize:8.6,cellPadding:{top:.95,bottom:.95,left:2,right:2},textColor:INK,lineColor:LN,lineWidth:{bottom:.2}},headStyles:{textColor:MUT,fontStyle:'bold',fontSize:7.8,lineWidth:{bottom:.4},lineColor:[180,190,185]}};
  // premissas
  H('Premissas',M,y);
- const pr=[['Quantidade',brl(o.qtd,0)+' chapas','Preço de venda',R(o.pv)+'/m²'],['Medida da chapa',brl(o.larg)+' × '+brl(o.alt)+' m','Custo nacionalizado (s/ IPI)',R(a.cuEq)+'/m²'+(IMP(o)?' (calc.)':'')],['Área total',brl(a.m2)+' m²','Frete até o cliente',R(o.fr)+(o.fr?(o.frc==='1'?' (gera crédito)':' (sem crédito)'):'')],['ICMS crédito / venda',brl(o.icc,0,2)+'% / '+brl(o.icv,0,2)+'%','PIS + COFINS (não cumul.)',brl(o.pis,0,2)+'%'],['IPI na venda',brl(o.ipi,0,2)+'%','IRPJ + CSLL (estimativa)',brl(o.ir,0,2)+'%'+(o.pro?' · Proind '+brl(o.pro,0,2)+'%':'')],['IPI na importação',IMP(o)?brl(o.ipii,0,2)+'% s/ CIF + II':(o.ibase?brl(o.ipii,0,2)+'% s/ '+R(o.ibase)+'/m²':'base não informada'),a.hasIpiC?(a.ipiSaldo>=0?'IPI a recolher (líquido)':'Saldo credor de IPI'):'IPI débito (sem base de crédito)',a.hasIpiC?R(Math.abs(a.ipiSaldo)):R(a.ipiV)]];
+ const pr=[['Quantidade',brl(o.qtd,0)+' chapas','Preço de venda',R(o.pv)+'/m²'],['Medida da chapa',brl(o.larg)+' × '+brl(o.alt)+' m',IMP(o)?'Custo nacionalizado (s/ IPI)':'Custo de compra (s/ IPI)',R(IMP(o)?a.cuEq:o.cu)+'/m²'+(IMP(o)?' (calc.)':'')],['Área total',brl(a.m2)+' m²','Frete até o cliente',R(o.fr)+(o.fr?(o.frc==='1'?' (gera crédito)':' (sem crédito)'):'')],['ICMS crédito / venda',brl(o.icc,0,2)+'% / '+brl(o.icv,0,2)+'%','PIS + COFINS (não cumul.)',brl(o.pis,0,2)+'%'],['IPI na venda',brl(o.ipi,0,2)+'%','IRPJ + CSLL (estimativa)',brl(o.ir,0,2)+'%'+(o.pro?' · Proind '+brl(o.pro,0,2)+'%':'')],[IMP(o)?'IPI na importação':'IPI na compra',IMP(o)?brl(o.ipii,0,2)+'% s/ CIF + II':(o.ibase?brl(o.ipii,0,2)+'% s/ '+R(o.ibase)+'/m²':'base não informada'),a.hasIpiC?(a.ipiSaldo>=0?'IPI a recolher (líquido)':'Saldo credor de IPI'):'IPI débito (sem base de crédito)',a.hasIpiC?R(Math.abs(a.ipiSaldo)):R(a.ipiV)]];
+ if(!IMP(o)&&o.dout)pr.push(['Despesas sem crédito',R(o.dout),'Custo total por m²',R(a.cuEq)+'/m²']);
  if(IMP(o))pr.push(['CIF','US$ '+brl(o.cifu,2,4)+'/m² × R$ '+brl(o.cam,2,4),'II / PIS-Imp / COFINS-Imp',brl(o.iip,0,2)+'% / '+brl(o.pisi,0,2)+'% / '+brl(o.cofi,0,2)+'%'],['Despesas (base ICMS)',R(o.dadu||0),'Outras despesas',R(o.dout||0)]);
  d.autoTable({...base,startY:y+4,body:pr,columnStyles:{0:{textColor:MUT,cellWidth:34},1:{fontStyle:'bold',cellWidth:57},2:{textColor:MUT,cellWidth:45},3:{fontStyle:'bold',halign:'right'}}});
  y=d.lastAutoTable.finalY+6.5;
@@ -540,13 +543,13 @@ function pdf(){
   y=d.lastAutoTable.finalY+6.5;if(y>200){d.addPage();y=20}}
  // demonstrativo
  H('Demonstrativo do resultado',M,y);
- const rows=[['Venda de produtos (sem IPI)',a.venda],['(-) Custo nacionalizado',-a.eProd],['= Spread bruto',a.spread,1],['(-) ICMS líquido',a.icmsL],['(-) PIS/COFINS líquido',a.pisL],['(-) Frete líquido de crédito',a.frete],['(+) Proind',a.proind],['= Resultado antes de IRPJ/CSLL',a.air,1],['(-) IRPJ/CSLL (estimativa)',a.irv],['= Resultado líquido',a.liq,2]];
+ const rows=[['Venda de produtos (sem IPI)',a.venda],[IMP(o)?'(-) Custo nacionalizado':'(-) Custo de compra + despesas',-a.eProd],['= Spread bruto',a.spread,1],['(-) ICMS líquido',a.icmsL],['(-) PIS/COFINS líquido',a.pisL],['(-) Frete líquido de crédito',a.frete],['(+) Proind',a.proind],['= Resultado antes de IRPJ/CSLL',a.air,1],['(-) IRPJ/CSLL (estimativa)',a.irv],['= Resultado líquido',a.liq,2]];
  d.autoTable({...base,startY:y+4,head:[['Linha','R$','R$/m²','% da venda']],body:rows.map(([n,v])=>[n,brl(v),brl(pm(v)),P(pv(v))]),
   columnStyles:{1:{halign:'right'},2:{halign:'right'},3:{halign:'right'}},
   didParseCell:c=>{if(c.column.index>0)c.cell.styles.halign='right';if(c.section!=='body')return;const r=rows[c.row.index];if(c.column.index>0&&r[1]<0)c.cell.styles.textColor=RED;if(r[2])c.cell.styles.fontStyle='bold';if(r[2]===2)c.cell.styles.fillColor=SOFT}});
  y=d.lastAutoTable.finalY+6.5;
  // sensibilidade + referências lado a lado
- if(y>215){d.addPage();y=20}
+ if(y>222){d.addPage();y=20}
  H(IMP(o)?'Sensibilidade do câmbio':'Sensibilidade do custo',M,y);H('Referências',W/2+3,y);
  const lv=lever(o),sp=custos(o).map(c=>{const r=calc(o,c).air;return[(Math.abs(c-lv)<(IMP(o)?.0005:.005)?'» ':'')+'R$ '+brl(c,2,IMP(o)?3:2),brl(r),P(pv(r)),r]});
  d.autoTable({...base,startY:y+4,margin:{left:M,right:W/2+3},head:[[IMP(o)?'Câmbio':'Custo/m²','Antes do IR (R$)','% venda']],body:sp.map(r=>r.slice(0,3)),
