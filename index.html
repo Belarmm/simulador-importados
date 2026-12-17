@@ -90,7 +90,7 @@ details.card .body{margin-top:14px}
 
  <div class="card">
   <h2><span class="n">1</span>Operação</h2>
-  <label class="fld"><span>Nome da operação</span><div class="in"><input id="nome" type="text" autocomplete="off" placeholder="Ex.: Conecta × Metalflex" style="font-size:17px"></div></label>
+  <label class="fld"><span>Nome da operação</span><div class="in"><input id="nome" type="text" autocomplete="off" placeholder="Ex.: Cliente A × Cliente B" style="font-size:17px"></div></label>
   <label class="fld"><span>Quantidade de chapas</span><div class="in"><input id="qtd" inputmode="decimal" class="r" placeholder="0"><b>chapas</b></div></label>
   <div class="fld"><span>Medida da chapa</span>
    <div class="chips" id="presets"></div>
@@ -295,7 +295,7 @@ let sl='';
 function read(){const o={sl};for(const k of F)o[k]=k==='nome'?$(k).value:num($(k).value);o.frc=$('frcK').checked?'1':'0';return o}
 function fill(o){o={...D,...o};for(const k of F)$(k).value=k==='nome'?o.nome:fmt(k,o[k]);$('frcK').checked=o.frc!=='0';sl=o.sl||''}
 
-// núcleo de cálculo — idêntico à planilha Conecta.xlsx, aba "Operacao Suape"
+// núcleo de cálculo — idêntico à planilha de referência
 function calc(o,custo){
  const c=custo??o.cu,a={};
  a.m2ch=o.larg*o.alt; a.m2=o.qtd*a.m2ch;
